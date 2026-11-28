@@ -6,10 +6,17 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { AlertTriangle, CheckCircle2, ShieldAlert, ArrowUpRight } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Circle,
+  ShieldAlert,
+  ArrowUpRight,
+} from "lucide-react";
 import BeltBar from "@/components/visual/BeltBar";
 import type { Technique } from "@/lib/types/syllabus";
 import type { Rank } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface TechniqueSheetProps {
   technique: Technique | null;
@@ -18,6 +25,8 @@ interface TechniqueSheetProps {
   beltRank?: Rank;
   beltSlug?: string;
   beltColor?: string;
+  isDrilled?: boolean;
+  onToggleDrilled?: (techniqueId: string) => void;
 }
 
 export default function TechniqueSheet({
@@ -27,6 +36,8 @@ export default function TechniqueSheet({
   beltRank,
   beltSlug,
   beltColor,
+  isDrilled = false,
+  onToggleDrilled,
 }: TechniqueSheetProps) {
   if (!technique) return null;
 
@@ -34,7 +45,8 @@ export default function TechniqueSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-lg overflow-y-auto p-6 sm:p-8">
+        className="flex w-full flex-col p-0 sm:max-w-lg overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8">
         <SheetHeader className="text-left border-b border-ink/10 pb-5 px-0">
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 font-mono text-[9.5px] text-secondary-foreground font-medium uppercase">
@@ -185,6 +197,35 @@ export default function TechniqueSheet({
             </div>
           )}
         </div>
+        </div>
+
+        {/* Sticky Bottom Action Bar for Marking Drilled */}
+        {onToggleDrilled && (
+          <div className="shrink-0 border-t border-ink/10 bg-background/95 px-6 py-4 backdrop-blur-md sm:px-8">
+            <button
+              type="button"
+              onClick={() => onToggleDrilled(technique.id)}
+              aria-pressed={isDrilled}
+              className={cn(
+                "flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all cursor-pointer active:scale-[0.99]",
+                isDrilled
+                  ? "border border-emerald-500/40 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                  : "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+              )}>
+              {isDrilled ? (
+                <>
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Marked as Drilled</span>
+                </>
+              ) : (
+                <>
+                  <Circle className="h-4 w-4" />
+                  <span>Mark as Drilled</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

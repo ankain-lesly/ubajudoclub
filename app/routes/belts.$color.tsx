@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useSearchParams, Link, data } from "react-router";
 import { ArrowLeft, Layers, ShieldCheck } from "lucide-react";
 import type { Route } from "./+types/belts.$color";
@@ -90,23 +91,60 @@ export default function BeltSyllabusDetail({ loaderData }: Route.ComponentProps)
   };
 
   const isBlack = view.slug === "black";
-  const totalTechniques = view.resolvedThrows.length + view.resolvedGroundwork.length;
+  const combosCount =
+    (view.combinations?.length ?? 0) + (view.counters?.length ?? 0);
+  const totalTechniques =
+    view.resolvedUkemi.length +
+    view.resolvedThrows.length +
+    view.resolvedGroundwork.length +
+    combosCount;
+
+  const [activeGate, setActiveGate] = useState<string>("all");
+
+  useEffect(() => {
+    setActiveGate("all");
+  }, [view.slug]);
+
+  const gateLinks = [
+    { key: "all", label: "All Gates", count: totalTechniques, targetId: "gates-top" },
+    ...(view.resolvedUkemi.length > 0
+      ? [{ key: "ukemi", label: "Ukemi", count: view.resolvedUkemi.length, targetId: "gate-ukemi" }]
+      : []),
+    ...(view.resolvedThrows.length > 0
+      ? [{ key: "throws", label: "Throws", count: view.resolvedThrows.length, targetId: "gate-throws" }]
+      : []),
+    ...(view.resolvedGroundwork.length > 0
+      ? [{ key: "groundwork", label: "Groundwork", count: view.resolvedGroundwork.length, targetId: "gate-groundwork" }]
+      : []),
+    ...(combosCount > 0
+      ? [{ key: "combinations", label: "Combos", count: combosCount, targetId: "gate-combinations" }]
+      : []),
+  ];
+
+  const handleJumpToGate = (key: string, targetId: string) => {
+    setActiveGate(key);
+    if (typeof document === "undefined") return;
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
     <div>
       <SyllabusHero view={view} />
 
-      {/* Sticky Clean 2-Tab Navigation (Pinned cleanly at top-[72px] below fixed header) */}
+      {/* Sticky Clean 2-Tab Navigation + Right-Side Gate Jump Strip */}
       <section className="sticky top-[72px] z-30 border-b border-ink/10 bg-background/90 backdrop-blur-xl">
         <div className="mx-auto max-w-6xl px-5 lg:px-8">
-          <div className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-1.5 rounded-full border border-ink/12 bg-secondary/35 p-1 text-[12px]">
+          <div className="flex flex-col gap-2.5 py-2.5 md:flex-row md:items-center md:justify-between md:gap-4 md:py-3">
+            <div className="flex items-center gap-1.5 rounded-full border border-ink/12 bg-secondary/35 p-1 text-[12px] w-fit shrink-0">
               {/* Tab 1: Curriculum */}
               <button
                 type="button"
                 onClick={() => setMode("curriculum")}
                 className={cn(
-                  "flex items-center gap-2 rounded-full px-4 py-1.5 font-medium transition-all",
+                  "flex items-center gap-2 rounded-full px-4 py-1.5 font-medium transition-all cursor-pointer",
                   activeMode === "curriculum"
                     ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -130,7 +168,7 @@ export default function BeltSyllabusDetail({ loaderData }: Route.ComponentProps)
                 type="button"
                 onClick={() => setMode("passage-de-grade")}
                 className={cn(
-                  "flex items-center gap-2 rounded-full px-4 py-1.5 font-medium transition-all",
+                  "flex items-center gap-2 rounded-full px-4 py-1.5 font-medium transition-all cursor-pointer",
                   activeMode === "passage-de-grade"
                     ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -145,13 +183,34 @@ export default function BeltSyllabusDetail({ loaderData }: Route.ComponentProps)
               </button>
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 text-[12px] text-muted-foreground font-medium">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: view.color }}
-              />
-              <span>{view.rankName}</span>
-            </div>
+            {activeMode === "curriculum" ? (
+              <nav
+                aria-label="Jump to technique gate"
+                className="flex items-center gap-1 overflow-x-auto flex-nowrap whitespace-nowrap rounded-full border border-ink/12 bg-secondary/35 p-1 text-[11.5px] max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {gateLinks.map((g) => (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => handleJumpToGate(g.key, g.targetId)}
+                    className={cn(
+                      "shrink-0 whitespace-nowrap rounded-full px-3 py-1 font-medium transition-all cursor-pointer",
+                      activeGate === g.key
+                        ? "bg-primary text-primary-foreground shadow-sm font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}>
+                    {g.label} ({g.count})
+                  </button>
+                ))}
+              </nav>
+            ) : (
+              <div className="hidden md:flex items-center gap-2 text-[12px] text-muted-foreground font-medium">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: view.color }}
+                />
+                <span>{view.rankName}</span>
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -180,6 +239,7 @@ export default function BeltSyllabusDetail({ loaderData }: Route.ComponentProps)
             {activeMode === "curriculum" && (
               <div className="space-y-16 animate-rise">
                 <TechniqueGrid
+                  beltSlug={view.slug}
                   throws={view.resolvedThrows}
                   groundwork={view.resolvedGroundwork}
                   ukemi={view.resolvedUkemi}
