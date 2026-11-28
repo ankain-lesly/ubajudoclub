@@ -1,15 +1,37 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, MapPin, Clock } from "lucide-react";
+import { ArrowUpRight, MapPin, Clock, ShieldCheck } from "lucide-react";
 import { VENUE, WEEK } from "@/lib/data/club";
+import type { HeroSessionData } from "@/lib/server/public";
+import type { PublicStats } from "@/lib/types";
 import Aura from "@/components/visual/Aura";
 import RingField from "@/components/visual/RingField";
 import HeroBackdrop from "@/components/visual/HeroBackdrop";
 import heroJudoAction from "@/assets/images/1ea126a4b_generated_image.avif";
 
-const bars = [58, 72, 64, 81, 69, 88];
+interface HeroProps {
+  heroSession: HeroSessionData;
+  stats: PublicStats | null;
+}
 
-const Hero = () => (
-  <section className="relative overflow-hidden">
+const firstSlot = WEEK[0];
+const firstWhistle = firstSlot
+  ? `${firstSlot.day}s · ${firstSlot.time.split(/[–-]/)[0]?.trim() || "06:00"}`
+  : "Mondays · 06:00";
+
+const Hero = ({ heroSession, stats }: HeroProps) => {
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const turnoutSeries = (stats?.turnout_series ?? []).slice(-6);
+  const maxTurnout = Math.max(
+    ...turnoutSeries.map((p) => Number(p.value) || 0),
+    1,
+  );
+  const hasTurnout = turnoutSeries.length > 0;
+  const hoveredPoint =
+    hoveredIndex !== null ? turnoutSeries[hoveredIndex] : null;
+
+  return (
+    <section className="relative overflow-hidden">
     {/* Cinematic Judo Action Background */}
     <HeroBackdrop
       src={heroJudoAction}
@@ -79,7 +101,7 @@ const Hero = () => (
             </dt>
             <dd className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium">
               <Clock className="h-3.5 w-3.5 text-primary" />
-              Mondays · 8:00 AM
+              {firstWhistle}
             </dd>
           </div>
         </dl>
@@ -88,51 +110,108 @@ const Hero = () => (
       <div className="relative animate-rise [animation-delay:150ms]">
         <div className="rounded-lg border border-ink/12 bg-card/90 backdrop-blur-md p-6 shadow-[0_30px_80px_-50px_rgba(20,21,15,0.55)]">
           <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.24em] text-muted-foreground">
-            <span>Next on the mat</span>
+            <span>{heroSession.eyebrow}</span>
             <span className="flex items-center gap-1.5 text-accent">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
-              Open
+              {heroSession.status}
             </span>
           </div>
 
           <p className="mt-5 font-display text-[28px] font-semibold leading-none tracking-[-0.02em]">
-            Wednesday · 17:30
+            {heroSession.headline}
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            {WEEK[1].focus} — {WEEK[1].group.toLowerCase()}
+            {heroSession.subtitle}
           </p>
+
+          {heroSession.coordinators.length > 0 && (
+            <p className="mt-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+              <ShieldCheck className="h-3 w-3 shrink-0 text-primary" />
+              <span className="truncate">
+                Led by {heroSession.coordinators.join(", ")}
+              </span>
+            </p>
+          )}
 
           <div
             className="mt-6 flex items-end justify-between gap-1.5"
-            aria-hidden="true">
-            {bars.map((h, i) => (
-              <span
-                key={i}
-                className="flex-1 rounded-t-[3px] bg-ink/85 transition-all duration-500"
-                style={{ height: `${h * 0.7}px`, opacity: 0.35 + i * 0.11 }}
-              />
-            ))}
+            onMouseLeave={() => setHoveredIndex(null)}
+            aria-hidden={!hasTurnout}>
+            {hasTurnout
+              ? turnoutSeries.map((point, i) => {
+                  const value = Number(point.value) || 0;
+                  const heightPx = Math.max(
+                    Math.round((value / maxTurnout) * 62),
+                    8,
+                  );
+                  const isHovered = hoveredIndex === i;
+                  const opacity = isHovered
+                    ? 1
+                    : 0.35 + (i / Math.max(turnoutSeries.length - 1, 1)) * 0.55;
+                  return (
+                    <button
+                      key={`${point.label}-${i}`}
+                      type="button"
+                      onMouseEnter={() => setHoveredIndex(i)}
+                      onFocus={() => setHoveredIndex(i)}
+                      onBlur={() => setHoveredIndex(null)}
+                      title={`${point.label}: ${value} ${value === 1 ? "athlete" : "athletes"}`}
+                      aria-label={`${point.label}: ${value} ${value === 1 ? "athlete" : "athletes"}`}
+                      className={`flex-1 cursor-pointer rounded-t-[3px] transition-all duration-300 focus:outline-none ${
+                        isHovered ? "bg-primary" : "bg-ink/85 hover:bg-primary"
+                      }`}
+                      style={{ height: `${heightPx}px`, opacity }}
+                    />
+                  );
+                })
+              : Array.from({ length: 6 }, (_, i) => (
+                  <span
+                    key={i}
+                    className="flex-1 rounded-t-[3px] bg-ink/40 transition-all duration-500"
+                    style={{ height: "8px", opacity: 0.25 }}
+                  />
+                ))}
           </div>
-          <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
-            Attendance · last 6 sessions
-          </p>
+          <div className="mt-3 flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+            <span>
+              {hasTurnout
+                ? `Attendance · last ${turnoutSeries.length} ${turnoutSeries.length === 1 ? "session" : "sessions"}`
+                : "Attendance · no sessions logged yet"}
+            </span>
+            {hoveredPoint && (
+              <span className="shrink-0 font-semibold text-primary tabular-nums">
+                {hoveredPoint.label} · {hoveredPoint.value}
+              </span>
+            )}
+          </div>
 
           <div className="mt-6 border-t border-ink/10 pt-5">
             <p className="text-[13px] leading-relaxed text-muted-foreground">
               Beginners welcome — loaner gis in every size, and no sparring
               until you can fall safely.
             </p>
-            <Link
-              to="/schedule"
-              className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary">
-              See the full training week
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <Link
+                to="/schedule"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary">
+                See the full training week
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+              {heroSession.sessionId && (
+                <Link
+                  to={`/sessions/${heroSession.sessionId}`}
+                  className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-foreground">
+                  View session
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default Hero;

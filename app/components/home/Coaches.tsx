@@ -14,7 +14,10 @@ const Coaches = () => (
       />
     </Reveal>
 
-    <div className="mt-14 grid gap-5 md:grid-cols-3">
+    <div
+      className={`mt-14 grid gap-5 ${
+        COACHES.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"
+      }`}>
       {COACHES.map((coach, i) => (
         <Reveal key={coach.name} delay={i * 0.08}>
           <SpotlightCard

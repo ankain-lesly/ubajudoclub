@@ -151,4 +151,15 @@ Proceed. While you build the UI, pay attention to the following concepts:
 
 http://localhost:5173/dashboard/sessions/58e90d1c-2ece-404f-9035-ff8bd26d93c2
 
+
+
+---
+
+
+Session Error: App should run despite user session:
+
+{"code":"PGRST303","details":null,"hint":null,"message":"JWT expired"}
+
+---
+
 5UAZ6X

@@ -102,13 +102,13 @@ export const WEEK: SessionTemplate[] = [
     focus: "Ne-waza and grading prep",
     group: "All ranks",
   },
-  {
-    day: "Saturday",
-    // time: "08:00 – 09:30",
-    time: "15:30 – 18:00",
-    focus: "Kata and open mat",
-    group: "Open session",
-  },
+  // {
+  //   day: "Saturday",
+  //   // time: "08:00 – 09:30",
+  //   time: "15:30 – 18:00",
+  //   focus: "Kata and open mat",
+  //   group: "Open session",
+  // },
 ];
 
 export interface Pillar {
@@ -153,7 +153,7 @@ export const COACHES: Coach[] = [
     name: "Coach G. Amandine",
     role: "Coordinator lead · 2nd Dan",
     detail: "Technical syllabus, grading board and the competition squad.",
-    initials: "BT",
+    initials: "GA",
   },
   // {
   //   name: "M. Achidi",

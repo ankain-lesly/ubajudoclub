@@ -1,5 +1,10 @@
 import type { Route } from "./+types/home";
-import { getPublicStats, listEvents } from "@/lib/server/public";
+import {
+  getFeaturedMatPhoto,
+  getHeroSessionData,
+  getPublicStats,
+  listEvents,
+} from "@/lib/server/public";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
 import StatStrip from "@/components/home/StatStrip";
@@ -15,17 +20,22 @@ import MatBand from "@/components/home/MatBand";
 import JoinBand from "@/components/home/JoinBand";
 import Faq from "@/components/home/FAQ";
 
-export async function loader() {
-  const [stats, events] = await Promise.all([getPublicStats(), listEvents()]);
-  return { stats, events };
+export async function loader({ request }: Route.LoaderArgs) {
+  const [stats, events, heroSession, featuredMedia] = await Promise.all([
+    getPublicStats(request),
+    listEvents(),
+    getHeroSessionData(request),
+    getFeaturedMatPhoto(request),
+  ]);
+  return { stats, events, heroSession, featuredMedia };
 }
 
 const Home = ({ loaderData }: Route.ComponentProps) => {
-  const { stats, events } = loaderData;
+  const { stats, events, heroSession, featuredMedia } = loaderData;
 
   return (
     <>
-      <Hero />
+      <Hero heroSession={heroSession} stats={stats} />
       <Ticker
         items={[
           "Rei-ho",
@@ -47,7 +57,7 @@ const Home = ({ loaderData }: Route.ComponentProps) => {
       <TurnoutPanel stats={stats} />
       <Coaches />
       <Voices />
-      <MatBand />
+      <MatBand media={featuredMedia} />
       <JoinBand />
       <Faq />
     </>

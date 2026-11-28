@@ -5,7 +5,20 @@ import SectionHeading from "@/components/visual/SectionHeading";
 import SectionBackdrop from "@/components/visual/SectionBackdrop";
 import { VENUE, WEEK } from "@/lib/data/club";
 
-const SchedulePreview = () => (
+const COUNT_WORDS: Record<number, string> = {
+  1: "One",
+  2: "Two",
+  3: "Three",
+  4: "Four",
+  5: "Five",
+  6: "Six",
+  7: "Seven",
+};
+
+const SchedulePreview = () => {
+  const countLabel = COUNT_WORDS[WEEK.length] ?? String(WEEK.length);
+
+  return (
   <section className="relative overflow-hidden border-y border-ink/10 bg-secondary/50">
     <SectionBackdrop variant="hatch" />
     <div className="relative mx-auto max-w-6xl px-5 py-20 lg:px-8 lg:py-28">
@@ -13,7 +26,7 @@ const SchedulePreview = () => (
         <div className="flex flex-wrap items-end justify-between gap-6">
           <SectionHeading
             eyebrow="The training week"
-            title="Four sessions. One mat."
+            title={`${countLabel} ${WEEK.length === 1 ? "session" : "sessions"}. One mat.`}
           />
           <Link
             to="/schedule"
@@ -52,6 +65,7 @@ const SchedulePreview = () => (
       </p>
     </div>
   </section>
-);
+  );
+};
 
 export default SchedulePreview;

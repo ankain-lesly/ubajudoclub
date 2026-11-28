@@ -9,17 +9,19 @@ interface CountUpProps {
 /** Counts a figure up once it scrolls into view. Falls back to the final number. */
 const CountUp = ({ value, duration = 1100 }: CountUpProps) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  const inView = useInView(ref, { once: true, margin: "0px" });
   const reduceMotion = useReducedMotion();
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(value);
+  const hasAnimated = useRef(false);
 
   useEffect(() => {
     if (!inView) return;
-    if (reduceMotion) {
+    if (reduceMotion || hasAnimated.current) {
       setShown(value);
       return;
     }
 
+    hasAnimated.current = true;
     let frame = 0;
     const started = performance.now();
     const step = (now: number) => {
