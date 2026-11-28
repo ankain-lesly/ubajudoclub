@@ -24,7 +24,6 @@ import {
 import {
   uploadToCloudinary,
   isCloudinaryConfigured,
-  isVideoUrl,
   type CloudinaryUploadResponse,
 } from "@/lib/media/cloudinary";
 import { cn } from "@/lib/utils";
@@ -114,7 +113,9 @@ function hasCloudinaryTransformParams(url: string): boolean {
 function probeFileMedia(file: File): Promise<MediaProbe> {
   return new Promise((resolve) => {
     const previewUrl = URL.createObjectURL(file);
-    const isVideo = file.type.startsWith("video/") || isVideoUrl(file.name);
+    const isVideo =
+      file.type.startsWith("video/") ||
+      /\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(file.name);
 
     if (isVideo) {
       const video = document.createElement("video");

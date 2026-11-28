@@ -32,22 +32,6 @@ export function isCloudinaryConfigured(): boolean {
 }
 
 /**
- * Checks whether a given URL points to a video resource.
- */
-export function isVideoUrl(url?: string | null): boolean {
-  if (!url) return false;
-  const clean = url.split("?")[0].toLowerCase();
-  return (
-    clean.includes("/video/upload/") ||
-    clean.endsWith(".mp4") ||
-    clean.endsWith(".mov") ||
-    clean.endsWith(".webm") ||
-    clean.endsWith(".m4v") ||
-    clean.endsWith(".avi") ||
-    clean.endsWith(".mkv")
-  );
-}
-/**
  * Uploads a file directly to Cloudinary using an unsigned upload preset.
  * Pure uploader: compress images via `compress.ts` on the caller side before calling.
  */

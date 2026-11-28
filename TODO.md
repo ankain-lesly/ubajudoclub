@@ -20,6 +20,10 @@
     /image/upload/c_fill,g_auto,w_1200,h_630,q_auto,f_jpg/
     ```
 
+- [ ] **Legacy Media Type Detection Helper (`isVideoUrl`)**
+  - **Source**: `app/lib/media/cloudinary.ts` (`isVideoUrl`)
+  - **Status**: Removed. Replaced throughout the app with direct `media_type === "VIDEO"` routing from database models, avoiding regex string checks on URLs.
+
 - [ ] **Responsive Thumbnail Transforms (`getMediaThumbnailUrl`)**
   - **Source**: `app/lib/media/cloudinary.ts` (`getMediaThumbnailUrl`, lines 89–114)
   - **Call sites**:
@@ -49,7 +53,7 @@
 ###
 
 
-- Stop refering to admins as coach not coaches will manage this app. Add this instruction to agent files
+- [x] Stop referring to admins as coach (admins manage this app). Added instruction to `AGENTS.md`.
 
 
 

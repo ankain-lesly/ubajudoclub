@@ -35,7 +35,6 @@ import defaultSessionCover from "@/assets/images/judo-practice.jpg";
 import { cn } from "@/lib/utils";
 import type { Route } from "./+types/session.$id";
 import heroImageDemo from "@/assets/images/judo-practice.jpg";
-import { isVideoUrl } from "@/lib/media/cloudinary";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const { session, others } = await getPublicSessionById(params.id, request);
@@ -372,8 +371,6 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
               {firstMedia ? (
                 (() => {
                   const isVideo = firstMedia.media_type === "VIDEO";
-                  const mediaThumbnail =
-                    firstMedia.thumbnail_url || defaultVideoThumbnail;
 
                   return (
                     <button
@@ -387,7 +384,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
                         <div className="relative h-[340px] w-full sm:h-[420px] bg-black">
                           <video
                             src={firstMedia.url}
-                            poster={mediaThumbnail}
+                            poster={defaultVideoThumbnail}
                             playsInline
                             preload="metadata"
                             className="pointer-events-none h-full w-full object-cover"
@@ -401,7 +398,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
                       ) : (
                         <>
                           <Image
-                            src={firstMedia.thumbnail_url || firstMedia.url}
+                            src={firstMedia.url}
                             alt={
                               firstMedia.caption ||
                               session.focus ||
@@ -496,10 +493,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
           {session.media && session.media.length > 0 ? (
             <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {session.media.map((item, idx) => {
-                const isVideo =
-                  item.media_type === "VIDEO" || isVideoUrl(item.url);
-                const hasImageThumb =
-                  item.thumbnail_url && !isVideoUrl(item.thumbnail_url);
+                const isVideo = item.media_type === "VIDEO";
 
                 return (
                   <button
@@ -508,7 +502,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
                     onClick={() => setActiveMediaIndex(idx)}
                     className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-ink/10 bg-band transition-all duration-300 hover:scale-[1.02] hover:border-ink/25 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
                     aria-label={item.caption || `View capture ${idx + 1}`}>
-                    {isVideo && !hasImageThumb ? (
+                    {isVideo ? (
                       <video
                         src={item.url}
                         preload="metadata"
@@ -518,7 +512,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
                       />
                     ) : (
                       <Image
-                        src={item.thumbnail_url || item.url}
+                        src={item.url}
                         alt={item.caption || `Capture frame ${idx + 1}`}
                         className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
@@ -572,8 +566,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
 
             <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {others.map((s) => {
-                const leadThumb =
-                  s.media?.[0]?.thumbnail_url || s.media?.[0]?.url;
+                const leadThumb = s.media?.[0]?.url;
                 return (
                   <Link
                     key={s.id}
@@ -643,9 +636,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
             <div>
               <DrawerTitle className="font-display text-base font-semibold">
                 {activeMedia?.caption ||
-                  (activeMedia &&
-                  (activeMedia.media_type === "VIDEO" ||
-                    isVideoUrl(activeMedia.url))
+                  (activeMedia && activeMedia.media_type === "VIDEO"
                     ? "Session Video"
                     : "Session Photography")}
               </DrawerTitle>
@@ -683,8 +674,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
             {/* Full Content Width Media Display */}
             {activeMedia && (
               <div className="relative w-full h-full flex-1 flex items-center justify-center p-2 sm:p-6 overflow-hidden">
-                {activeMedia.media_type === "VIDEO" ||
-                isVideoUrl(activeMedia.url) ? (
+                {activeMedia.media_type === "VIDEO" ? (
                   <video
                     key={activeMedia.url}
                     src={activeMedia.url}
@@ -735,8 +725,7 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
             {session.media && session.media.length > 1 && (
               <div className="flex items-center justify-center gap-2 overflow-x-auto py-1">
                 {session.media.map((thumb, idx) => {
-                  const isThumbVideo = thumb.media_type === "VIDEO"
-                  const hasImageThumb = thumb.thumbnail_url && isThumbVideo
+                  const isThumbVideo = thumb.media_type === "VIDEO";
 
                   return (
                     <button
@@ -750,17 +739,16 @@ const SessionDetail = ({ loaderData }: Route.ComponentProps) => {
                           : "border-ink/15 opacity-60 hover:opacity-100",
                       )}
                       aria-label={`Go to ${isThumbVideo ? "video" : "photo"} ${idx + 1}`}>
-                      {isThumbVideo && !hasImageThumb ? (
+                      {isThumbVideo ? (
                         <video
                           src={thumb.url}
-
                           muted
                           preload="metadata"
                           className="h-full w-full object-cover"
                         />
                       ) : (
                         <Image
-                          src={thumb.thumbnail_url || thumb.url}
+                          src={thumb.url}
                           alt={thumb.caption || `Thumbnail ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />

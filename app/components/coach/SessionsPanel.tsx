@@ -16,7 +16,10 @@ import {
   ShieldCheck,
   ChevronRight,
   ExternalLink,
+  Share2,
+  Check,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Member, TrainingSession } from "@/lib/types";
@@ -46,6 +49,7 @@ export function SessionsPanel({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "recent" | "upcoming">("all");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -86,6 +90,43 @@ export function SessionsPanel({
       await onDeleteSession(id);
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleShare = async (session: TrainingSession, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (typeof window === "undefined") return;
+    const sDate =
+      session.session_date ||
+      (session.start_time ? session.start_time.split("T")[0] : "");
+    const publicUrl = `${window.location.origin}/sessions/${session.id}`;
+    const title = session.focus
+      ? `${session.focus} — UBa Judo Club`
+      : "Training Session — UBa Judo Club";
+    const text =
+      session.notes?.trim() ||
+      `UBa Judo Club training session${sDate ? ` (${shortDate(sDate)})` : ""}.`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, text, url: publicUrl });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(publicUrl);
+        setCopiedId(session.id);
+        toast.success("Public session link copied");
+        setTimeout(() => {
+          setCopiedId((prev) => (prev === session.id ? null : prev));
+        }, 2000);
+      }
+    } catch {
+      toast.error("Could not share session link");
     }
   };
 
@@ -310,6 +351,21 @@ export function SessionsPanel({
                   >
                     <Film className="h-3.5 w-3.5 text-muted-foreground" />
                     <span>Wrap-up</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={(e) => handleShare(s, e)}
+                    className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                    title="Share public session link"
+                  >
+                    {copiedId === s.id ? (
+                      <Check className="h-3.5 w-3.5 text-primary" />
+                    ) : (
+                      <Share2 className="h-3.5 w-3.5" />
+                    )}
                   </Button>
 
                   <Button

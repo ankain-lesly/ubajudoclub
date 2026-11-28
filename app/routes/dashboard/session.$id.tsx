@@ -13,7 +13,10 @@ import {
   Image as ImageIcon,
   Loader2,
   AlertCircle,
+  Share2,
+  Check,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import CheckInPanel from "@/components/coach/CheckInPanel";
 import WrapUpPanel from "@/components/coach/WrapUpPanel";
@@ -39,6 +42,7 @@ export default function DashboardSessionDetailRoute() {
   const currentTab = searchParams.get("tab") || "checkin";
   const [sessionSheetOpen, setSessionSheetOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   // Queries
   const {
@@ -91,6 +95,37 @@ export default function DashboardSessionDetailRoute() {
       await undoMutation.mutateAsync(record.id);
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleShare = async () => {
+    if (!session || typeof window === "undefined") return;
+    const publicUrl = `${window.location.origin}/sessions/${session.id}`;
+    const title = session.focus
+      ? `${session.focus} — UBa Judo Club`
+      : "Training Session — UBa Judo Club";
+    const text =
+      session.notes?.trim() ||
+      `UBa Judo Club training session (${shortDate(sessionDate)}).`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, text, url: publicUrl });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError") return;
+      }
+    }
+
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(publicUrl);
+        setCopied(true);
+        toast.success("Public session link copied");
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      toast.error("Could not share session link");
     }
   };
 
@@ -212,6 +247,22 @@ export default function DashboardSessionDetailRoute() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleShare}
+              className="h-8.5 gap-1.5 text-xs border-ink/15 hover:bg-secondary"
+              title="Share public session link"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-primary" />
+              ) : (
+                <Share2 className="h-3.5 w-3.5 text-muted-foreground" />
+              )}
+              <span>{copied ? "Copied" : "Share"}</span>
+            </Button>
+
             <Button
               type="button"
               variant="outline"
